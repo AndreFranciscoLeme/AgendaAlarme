@@ -3,6 +3,8 @@ package com.leme.agendaalarme
 import android.app.KeyguardManager
 import android.content.Context
 import android.graphics.Color
+import android.graphics.Typeface
+import android.graphics.drawable.GradientDrawable
 import android.media.AudioAttributes
 import android.media.Ringtone
 import android.media.RingtoneManager
@@ -16,6 +18,9 @@ import android.widget.Button
 import android.widget.LinearLayout
 import android.widget.TextView
 import androidx.appcompat.app.AppCompatActivity
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
 
 class AlarmActivity : AppCompatActivity() {
     private var ringtone: Ringtone? = null
@@ -23,6 +28,13 @@ class AlarmActivity : AppCompatActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+
+        val bgDark = Color.parseColor("#0B1620")
+        val accentTeal = Color.parseColor("#2DD4BF")
+        val stopRed = Color.parseColor("#EF4444")
+
+        window.statusBarColor = bgDark
+        window.navigationBarColor = bgDark
 
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O_MR1) {
             setShowWhenLocked(true)
@@ -41,43 +53,64 @@ class AlarmActivity : AppCompatActivity() {
 
         val title = intent.getStringExtra("title") ?: "Compromisso"
         val eventStartMs = intent.getLongExtra("eventStartMs", 0L)
+        val nowStr = SimpleDateFormat("HH:mm", Locale("pt", "BR")).format(Date())
 
         val root = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             gravity = Gravity.CENTER
-            setBackgroundColor(Color.parseColor("#0D1B2A"))
-            setPadding(48, 48, 48, 48)
+            background = GradientDrawable(
+                GradientDrawable.Orientation.TOP_BOTTOM,
+                intArrayOf(Color.parseColor("#0F2928"), bgDark)
+            )
+            setPadding(dp(28), dp(48), dp(28), dp(48))
         }
 
-        val label = TextView(this).apply {
-            text = "⏰ ALARME DA AGENDA"
-            textSize = 18f
-            setTextColor(Color.parseColor("#4ECDC4"))
+        val clockView = TextView(this).apply {
+            text = nowStr
+            textSize = 68f
+            typeface = Typeface.create("sans-serif-light", Typeface.BOLD)
+            setTextColor(Color.WHITE)
             gravity = Gravity.CENTER
+        }
+
+        val pill = TextView(this).apply {
+            text = "⏰ ALARME DA AGENDA"
+            textSize = 12f
+            letterSpacing = 0.1f
+            typeface = Typeface.create("sans-serif-medium", Typeface.BOLD)
+            setTextColor(accentTeal)
+            background = roundRect(Color.parseColor("#132333"), 99f, accentTeal, 1)
+            setPadding(dp(16), dp(6), dp(16), dp(6))
+            layoutParams = LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.WRAP_CONTENT,
+                LinearLayout.LayoutParams.WRAP_CONTENT
+            ).apply { topMargin = dp(20) }
         }
 
         val titleView = TextView(this).apply {
             text = title
-            textSize = 28f
+            textSize = 26f
+            typeface = Typeface.create("sans-serif-medium", Typeface.BOLD)
             setTextColor(Color.WHITE)
             gravity = Gravity.CENTER
-            setPadding(0, 32, 0, 12)
+            setPadding(0, dp(24), 0, dp(8))
         }
 
         val timeView = TextView(this).apply {
             text = if (eventStartMs > 0L) "Evento: ${CalendarSync.formatTime(eventStartMs)}" else ""
-            textSize = 16f
-            setTextColor(Color.parseColor("#B0BEC5"))
+            textSize = 15f
+            setTextColor(Color.parseColor("#94A3B8"))
             gravity = Gravity.CENTER
-            setPadding(0, 0, 0, 64)
+            setPadding(0, 0, 0, dp(48))
         }
 
         val stopBtn = Button(this).apply {
-            text = "PARAR"
-            textSize = 20f
+            text = "PARAR ALARME"
+            isAllCaps = false
+            textSize = 18f
+            typeface = Typeface.create("sans-serif-medium", Typeface.BOLD)
             setTextColor(Color.WHITE)
-            setBackgroundColor(Color.parseColor("#E63946"))
-            setPadding(32, 32, 32, 32)
+            background = roundRect(stopRed, 99f)
             setOnClickListener {
                 stopAlarm()
                 finish()
@@ -85,11 +118,12 @@ class AlarmActivity : AppCompatActivity() {
         }
 
         val snoozeBtn = Button(this).apply {
-            text = "SONECA (5 MIN)"
-            textSize = 18f
-            setTextColor(Color.parseColor("#0D1B2A"))
-            setBackgroundColor(Color.parseColor("#4ECDC4"))
-            setPadding(32, 28, 32, 28)
+            text = "Soneca (5 minutos)"
+            isAllCaps = false
+            textSize = 16f
+            typeface = Typeface.create("sans-serif-medium", Typeface.BOLD)
+            setTextColor(accentTeal)
+            background = roundRect(Color.parseColor("#132333"), 99f, accentTeal, 1)
             setOnClickListener {
                 stopAlarm()
                 CalendarSync.scheduleSnooze(this@AlarmActivity, title, eventStartMs)
@@ -98,11 +132,11 @@ class AlarmActivity : AppCompatActivity() {
         }
 
         val btnParams = LinearLayout.LayoutParams(
-            LinearLayout.LayoutParams.MATCH_PARENT,
-            LinearLayout.LayoutParams.WRAP_CONTENT
-        ).apply { topMargin = 24 }
+            LinearLayout.LayoutParams.MATCH_PARENT, dp(58)
+        ).apply { topMargin = dp(16) }
 
-        root.addView(label)
+        root.addView(clockView)
+        root.addView(pill)
         root.addView(titleView)
         root.addView(timeView)
         root.addView(stopBtn, btnParams)
@@ -146,4 +180,16 @@ class AlarmActivity : AppCompatActivity() {
         stopAlarm()
         super.onDestroy()
     }
+
+    private fun roundRect(fill: Int, radiusDp: Float, strokeColor: Int? = null, strokeDp: Int = 0) =
+        GradientDrawable().apply {
+            shape = GradientDrawable.RECTANGLE
+            cornerRadius = dp(radiusDp.toInt()).toFloat()
+            setColor(fill)
+            if (strokeColor != null && strokeDp > 0) {
+                setStroke(dp(strokeDp), strokeColor)
+            }
+        }
+
+    private fun dp(value: Int): Int = (value * resources.displayMetrics.density).toInt()
 }
