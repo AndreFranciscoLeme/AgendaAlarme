@@ -46,23 +46,63 @@ class MainActivity : AppCompatActivity() {
 
     private val navItems = mutableListOf<Pair<TextView, TextView>>()
 
-    private val bgDark = Color.parseColor("#081218")
-    private val navBg = Color.parseColor("#0A141A")
-    private val cardBg = Color.parseColor("#111E26")
-    private val cardStroke = Color.parseColor("#1E353F")
-    private val dividerColor = Color.parseColor("#1A2E38")
-    private val accentTeal = Color.parseColor("#00E5B8")
-    private val accentTealSoft = Color.parseColor("#2DD4BF")
-    private val accentTealDark = Color.parseColor("#0A2929")
-    private val textPrimary = Color.parseColor("#F1F5F9")
-    private val textSecondary = Color.parseColor("#8FA3B0")
-    private val statusOff = Color.parseColor("#64748B")
+    private var isLightMode = false
+    private var bgDark = Color.parseColor("#0B1114")
+    private var navBg = Color.parseColor("#0B1114")
+    private var cardBg = Color.parseColor("#151E22")
+    private var cardStroke = Color.parseColor("#243238")
+    private var dividerColor = Color.parseColor("#202D33")
+    private var accentTeal = Color.parseColor("#17D3B5")
+    private var accentTealSoft = Color.parseColor("#2DD4BF")
+    private var accentTealDark = Color.parseColor("#0F2A2A")
+    private var textPrimary = Color.parseColor("#F1F5F9")
+    private var textSecondary = Color.parseColor("#8FA3B0")
+    private var statusOff = Color.parseColor("#64748B")
+
+    private fun applyThemePalette() {
+        isLightMode = getSharedPreferences("agenda_alarme", Context.MODE_PRIVATE)
+            .getBoolean("light_mode", false)
+        if (isLightMode) {
+            bgDark = Color.parseColor("#F0F4F5")
+            navBg = Color.parseColor("#F0F4F5")
+            cardBg = Color.parseColor("#FFFFFF")
+            cardStroke = Color.parseColor("#DCE5E8")
+            dividerColor = Color.parseColor("#E5ECEF")
+            accentTeal = Color.parseColor("#11BFA4")
+            accentTealSoft = Color.parseColor("#0EA58E")
+            accentTealDark = Color.parseColor("#E2F7F3")
+            textPrimary = Color.parseColor("#0F172A")
+            textSecondary = Color.parseColor("#64748B")
+            statusOff = Color.parseColor("#94A3B8")
+        } else {
+            bgDark = Color.parseColor("#0B1114")
+            navBg = Color.parseColor("#0B1114")
+            cardBg = Color.parseColor("#151E22")
+            cardStroke = Color.parseColor("#243238")
+            dividerColor = Color.parseColor("#202D33")
+            accentTeal = Color.parseColor("#17D3B5")
+            accentTealSoft = Color.parseColor("#2DD4BF")
+            accentTealDark = Color.parseColor("#0F2A2A")
+            textPrimary = Color.parseColor("#F1F5F9")
+            textSecondary = Color.parseColor("#8FA3B0")
+            statusOff = Color.parseColor("#64748B")
+        }
+    }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        applyThemePalette()
 
         window.statusBarColor = bgDark
         window.navigationBarColor = navBg
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
+            @Suppress("DEPRECATION")
+            window.decorView.systemUiVisibility = if (isLightMode) {
+                View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR
+            } else {
+                0
+            }
+        }
 
         val outer = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
@@ -106,6 +146,7 @@ class MainActivity : AppCompatActivity() {
 
         val titleCol = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
+            layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
         }
         titleCol.addView(TextView(this).apply {
             text = "Agenda Alarme"
@@ -118,8 +159,23 @@ class MainActivity : AppCompatActivity() {
             textSize = 13f
             setTextColor(textSecondary)
         })
+        val themeBtn = TextView(this).apply {
+            text = if (isLightMode) "🌙" else "☀️"
+            textSize = 18f
+            gravity = Gravity.CENTER
+            background = roundRect(cardBg, 99f, cardStroke, 1)
+            layoutParams = LinearLayout.LayoutParams(dp(42), dp(42))
+            setOnClickListener {
+                getSharedPreferences("agenda_alarme", Context.MODE_PRIVATE)
+                    .edit()
+                    .putBoolean("light_mode", !isLightMode)
+                    .apply()
+                recreate()
+            }
+        }
         titleRow.addView(iconFrame)
         titleRow.addView(titleCol)
+        titleRow.addView(themeBtn)
         root.addView(titleRow)
 
         // Status / Toggle Card
@@ -328,6 +384,19 @@ class MainActivity : AppCompatActivity() {
         })
         root.addView(setupCard, cardParams(top = 16))
         updateChecklistBadges()
+
+        val appVersion = try {
+            packageManager.getPackageInfo(packageName, 0).versionName ?: "1.13"
+        } catch (_: Exception) {
+            "1.13"
+        }
+        root.addView(TextView(this).apply {
+            text = "Agenda Alarme • v$appVersion"
+            textSize = 12f
+            gravity = Gravity.CENTER
+            setTextColor(textSecondary)
+            setPadding(0, dp(20), 0, dp(8))
+        })
 
         outer.addView(scroll)
 
