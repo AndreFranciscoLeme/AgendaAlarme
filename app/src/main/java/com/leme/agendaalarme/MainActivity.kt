@@ -308,6 +308,9 @@ class MainActivity : AppCompatActivity() {
         setupCard.addView(setupRow("🔒", "Tela de bloqueio / Início automático") {
             openAppSettings()
         })
+        setupCard.addView(setupRow("🔔", "Testar alarme em 15 segundos") {
+            scheduleQuickTestAlarm()
+        })
         root.addView(setupCard, cardParams(top = 16))
 
         outer.addView(scroll)
@@ -353,6 +356,33 @@ class MainActivity : AppCompatActivity() {
             ico.setTextColor(color)
             txt.setTextColor(color)
         }
+    }
+
+    private fun scheduleQuickTestAlarm() {
+        val triggerAt = System.currentTimeMillis() + 15_000L
+        val am = getSystemService(Context.ALARM_SERVICE) as AlarmManager
+        val intent = Intent(this, AlarmReceiver::class.java).apply {
+            putExtra("title", "Teste de Alarme")
+            putExtra("eventStartMs", triggerAt)
+        }
+        val pi = android.app.PendingIntent.getBroadcast(
+            this,
+            99999,
+            intent,
+            android.app.PendingIntent.FLAG_UPDATE_CURRENT or android.app.PendingIntent.FLAG_IMMUTABLE
+        )
+        val showIntent = android.app.PendingIntent.getActivity(
+            this,
+            99998,
+            Intent(this, AlarmActivity::class.java),
+            android.app.PendingIntent.FLAG_UPDATE_CURRENT or android.app.PendingIntent.FLAG_IMMUTABLE
+        )
+        am.setAlarmClock(AlarmManager.AlarmClockInfo(triggerAt, showIntent), pi)
+        Toast.makeText(
+            this,
+            "Alarme de teste em 15s! Bloqueie a tela agora.",
+            Toast.LENGTH_LONG
+        ).show()
     }
 
     private fun openAppSettings() {
