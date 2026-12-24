@@ -721,44 +721,101 @@ class MainActivity : AppCompatActivity() {
             alarmsContainer.addView(emptyMessage("Ative o despertador acima para monitorar sua agenda."))
             return
         }
-        countBadge.text = alarms.size.toString()
         if (alarms.isEmpty()) {
+            countBadge.text = "0"
             alarmsContainer.addView(emptyMessage("Nenhum evento com notificação nos próximos 7 dias."))
             return
         }
+
+        val nowCal = java.util.Calendar.getInstance()
+        val todayYear = nowCal.get(java.util.Calendar.YEAR)
+        val todayDay = nowCal.get(java.util.Calendar.DAY_OF_YEAR)
+        val todayAlarms = mutableListOf<ScheduledAlarm>()
+        val otherAlarms = mutableListOf<ScheduledAlarm>()
+        val tmpCal = java.util.Calendar.getInstance()
         for (alarm in alarms) {
-            val row = LinearLayout(this).apply {
-                orientation = LinearLayout.HORIZONTAL
-                gravity = Gravity.CENTER_VERTICAL
-                background = roundRect(Color.parseColor("#0D1920"), 12f, Color.parseColor("#1D333D"), 1)
-                setPadding(dp(12), dp(12), dp(12), dp(12))
-                layoutParams = LinearLayout.LayoutParams(
-                    LinearLayout.LayoutParams.MATCH_PARENT,
-                    LinearLayout.LayoutParams.WRAP_CONTENT
-                ).apply { bottomMargin = dp(8) }
+            tmpCal.timeInMillis = alarm.triggerAtMs
+            if (tmpCal.get(java.util.Calendar.YEAR) == todayYear &&
+                tmpCal.get(java.util.Calendar.DAY_OF_YEAR) == todayDay
+            ) {
+                todayAlarms.add(alarm)
+            } else {
+                otherAlarms.add(alarm)
             }
-            val badge = TextView(this).apply {
-                text = CalendarSync.formatTime(alarm.triggerAtMs)
-                textSize = 11.5f
+        }
+
+        countBadge.text = "${todayAlarms.size} hoje"
+        if (todayAlarms.isEmpty()) {
+            alarmsContainer.addView(emptyMessage("Nenhum alarme para hoje."))
+        } else {
+            for (alarm in todayAlarms) {
+                alarmsContainer.addView(alarmItemRow(alarm))
+            }
+        }
+
+        if (otherAlarms.isNotEmpty()) {
+            val otherContainer = LinearLayout(this).apply {
+                orientation = LinearLayout.VERTICAL
+                visibility = View.GONE
+            }
+            for (alarm in otherAlarms) {
+                otherContainer.addView(alarmItemRow(alarm))
+            }
+
+            var expanded = false
+            val toggleOther = TextView(this).apply {
+                text = "▸ Ver próximos dias (${otherAlarms.size})"
+                textSize = 12.5f
                 typeface = Typeface.create("sans-serif-medium", Typeface.BOLD)
                 setTextColor(accentTealSoft)
-                background = roundRect(accentTealDark, 8f)
-                setPadding(dp(9), dp(4), dp(9), dp(4))
-                layoutParams = LinearLayout.LayoutParams(
-                    LinearLayout.LayoutParams.WRAP_CONTENT,
-                    LinearLayout.LayoutParams.WRAP_CONTENT
-                ).apply { marginEnd = dp(10) }
+                setPadding(dp(4), dp(8), dp(4), dp(8))
+                setOnClickListener {
+                    expanded = !expanded
+                    otherContainer.visibility = if (expanded) View.VISIBLE else View.GONE
+                    text = if (expanded) {
+                        "▾ Ocultar próximos dias (${otherAlarms.size})"
+                    } else {
+                        "▸ Ver próximos dias (${otherAlarms.size})"
+                    }
+                }
             }
-            val title = TextView(this).apply {
-                text = alarm.title
-                textSize = 14f
-                setTextColor(textPrimary)
-                layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
-            }
-            row.addView(badge)
-            row.addView(title)
-            alarmsContainer.addView(row)
+            alarmsContainer.addView(toggleOther)
+            alarmsContainer.addView(otherContainer)
         }
+    }
+
+    private fun alarmItemRow(alarm: ScheduledAlarm): LinearLayout {
+        val row = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            background = roundRect(Color.parseColor("#0D1920"), 12f, Color.parseColor("#1D333D"), 1)
+            setPadding(dp(12), dp(12), dp(12), dp(12))
+            layoutParams = LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT,
+                LinearLayout.LayoutParams.WRAP_CONTENT
+            ).apply { bottomMargin = dp(8) }
+        }
+        val badge = TextView(this).apply {
+            text = CalendarSync.formatTime(alarm.triggerAtMs)
+            textSize = 11.5f
+            typeface = Typeface.create("sans-serif-medium", Typeface.BOLD)
+            setTextColor(accentTealSoft)
+            background = roundRect(accentTealDark, 8f)
+            setPadding(dp(9), dp(4), dp(9), dp(4))
+            layoutParams = LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.WRAP_CONTENT,
+                LinearLayout.LayoutParams.WRAP_CONTENT
+            ).apply { marginEnd = dp(10) }
+        }
+        val title = TextView(this).apply {
+            text = alarm.title
+            textSize = 14f
+            setTextColor(textPrimary)
+            layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
+        }
+        row.addView(badge)
+        row.addView(title)
+        return row
     }
 
     private fun emptyMessage(msg: String) = LinearLayout(this).apply {
