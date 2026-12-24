@@ -268,6 +268,48 @@ class MainActivity : AppCompatActivity() {
         alarmCard.addView(alarmsContainer)
         root.addView(alarmCard, cardParams(top = 16))
 
+        // Checklist de configuração com 1 toque (qualquer Android / Xiaomi)
+        val setupCard = card()
+        setupCard.addView(TextView(this).apply {
+            text = "LIBERAR PARA TOCAR BLOQUEADO"
+            textSize = 11.5f
+            letterSpacing = 0.08f
+            typeface = Typeface.create("sans-serif-medium", Typeface.BOLD)
+            setTextColor(accentTealSoft)
+        })
+        setupCard.addView(TextView(this).apply {
+            text = "Toque em cada item para garantir que o alarme desperte mesmo com a tela apagada."
+            textSize = 12f
+            setTextColor(textSecondary)
+            setPadding(0, dp(4), 0, dp(10))
+        })
+        setupCard.addView(setupRow("🔋", "Bateria sem restrições") {
+            try {
+                startActivity(Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS).apply {
+                    data = Uri.parse("package:$packageName")
+                })
+            } catch (_: Exception) {
+                openAppSettings()
+            }
+        })
+        setupCard.addView(setupRow("⏰", "Alarmes e lembretes exatos") {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+                try {
+                    startActivity(Intent(Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM).apply {
+                        data = Uri.parse("package:$packageName")
+                    })
+                } catch (_: Exception) {
+                    openAppSettings()
+                }
+            } else {
+                Toast.makeText(this, "Já liberado nesta versão do Android.", Toast.LENGTH_SHORT).show()
+            }
+        })
+        setupCard.addView(setupRow("🔒", "Tela de bloqueio / Início automático") {
+            openAppSettings()
+        })
+        root.addView(setupCard, cardParams(top = 16))
+
         outer.addView(scroll)
 
         setContentView(outer)
@@ -322,6 +364,39 @@ class MainActivity : AppCompatActivity() {
             Toast.makeText(this, "Abra as configurações do app no celular.", Toast.LENGTH_SHORT).show()
         }
     }
+
+    private fun setupRow(emoji: String, label: String, onClick: () -> Unit): LinearLayout =
+        LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            background = roundRect(Color.parseColor("#0D1920"), 12f, Color.parseColor("#1D333D"), 1)
+            setPadding(dp(12), dp(12), dp(12), dp(12))
+            layoutParams = LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT,
+                LinearLayout.LayoutParams.WRAP_CONTENT
+            ).apply { bottomMargin = dp(8) }
+            addView(TextView(this@MainActivity).apply {
+                text = emoji
+                textSize = 16f
+                layoutParams = LinearLayout.LayoutParams(
+                    LinearLayout.LayoutParams.WRAP_CONTENT,
+                    LinearLayout.LayoutParams.WRAP_CONTENT
+                ).apply { marginEnd = dp(10) }
+            })
+            addView(TextView(this@MainActivity).apply {
+                text = label
+                textSize = 14f
+                setTextColor(textPrimary)
+                layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
+            })
+            addView(TextView(this@MainActivity).apply {
+                text = "Abrir ›"
+                textSize = 12.5f
+                typeface = Typeface.create("sans-serif-medium", Typeface.BOLD)
+                setTextColor(accentTealSoft)
+            })
+            setOnClickListener { onClick() }
+        }
 
     private fun updateStatusVisual(enabled: Boolean) {
         statusText.text = if (enabled) "Despertador ativo" else "Despertador pausado"
