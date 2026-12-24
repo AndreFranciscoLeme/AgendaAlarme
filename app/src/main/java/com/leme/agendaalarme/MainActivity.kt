@@ -270,38 +270,7 @@ class MainActivity : AppCompatActivity() {
 
         outer.addView(scroll)
 
-        // Bottom Navigation Bar
-        val bottomDivider = View(this).apply {
-            setBackgroundColor(Color.parseColor("#1A2F38"))
-            layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, dp(1))
-        }
-        outer.addView(bottomDivider)
-
-        val bottomBar = LinearLayout(this).apply {
-            orientation = LinearLayout.HORIZONTAL
-            setBackgroundColor(navBg)
-            setPadding(dp(8), dp(10), dp(8), dp(12))
-        }
-        bottomBar.addView(navItem("⌂", "Home", 0) {
-            selectNav(0)
-            scroll.smoothScrollTo(0, 0)
-        })
-        bottomBar.addView(navItem("⏰", "Alarmes", 1) {
-            selectNav(1)
-            scroll.smoothScrollTo(0, alarmCard.top)
-        })
-        bottomBar.addView(navItem("📅", "Calendários", 2) {
-            selectNav(2)
-            scroll.smoothScrollTo(0, calCard.top)
-        })
-        bottomBar.addView(navItem("⚙", "Ajustes", 3) {
-            selectNav(3)
-            openAppSettings()
-        })
-        outer.addView(bottomBar)
-
         setContentView(outer)
-        selectNav(0)
         updateStatusVisual(CalendarSync.isEnabled(this))
 
         if (!hasCalendarPermission()) {
