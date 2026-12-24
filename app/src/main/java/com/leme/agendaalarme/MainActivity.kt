@@ -477,9 +477,9 @@ class MainActivity : AppCompatActivity() {
                     if (tag.isNotBlank() && tag != currentVersion) {
                         androidx.appcompat.app.AlertDialog.Builder(this)
                             .setTitle("Nova versão disponível: v$tag")
-                            .setMessage("Você está usando a v$currentVersion. Deseja baixar a v$tag para instalar por cima?")
-                            .setPositiveButton("Baixar") { _, _ ->
-                                startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(apkUrl)))
+                            .setMessage("Você está usando a v$currentVersion. Deseja baixar e instalar a v$tag por cima?")
+                            .setPositiveButton("Baixar e instalar") { _, _ ->
+                                downloadAndInstallApk(apkUrl)
                             }
                             .setNegativeButton("Agora não", null)
                             .show()
@@ -498,6 +498,52 @@ class MainActivity : AppCompatActivity() {
                         "Não foi possível verificar agora. Confira a internet.",
                         Toast.LENGTH_LONG
                     ).show()
+                }
+            }
+        }.start()
+    }
+
+    private fun downloadAndInstallApk(apkUrl: String) {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O && !packageManager.canRequestPackageInstalls()) {
+            Toast.makeText(
+                this,
+                "Permita instalar apps desta fonte e toque em Atualizar de novo.",
+                Toast.LENGTH_LONG
+            ).show()
+            startActivity(Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES).apply {
+                data = Uri.parse("package:$packageName")
+            })
+            return
+        }
+        Toast.makeText(this, "Baixando atualização...", Toast.LENGTH_LONG).show()
+        Thread {
+            try {
+                val apkFile = java.io.File(cacheDir, "update.apk")
+                val conn = (java.net.URL(apkUrl).openConnection() as java.net.HttpURLConnection).apply {
+                    instanceFollowRedirects = true
+                    connectTimeout = 15000
+                    readTimeout = 30000
+                }
+                conn.inputStream.use { input ->
+                    apkFile.outputStream().use { output ->
+                        input.copyTo(output)
+                    }
+                }
+                val uri = androidx.core.content.FileProvider.getUriForFile(
+                    this,
+                    "$packageName.fileprovider",
+                    apkFile
+                )
+                runOnUiThread {
+                    val installIntent = Intent(Intent.ACTION_VIEW).apply {
+                        setDataAndType(uri, "application/vnd.android.package-archive")
+                        addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_ACTIVITY_NEW_TASK)
+                    }
+                    startActivity(installIntent)
+                }
+            } catch (_: Exception) {
+                runOnUiThread {
+                    Toast.makeText(this, "Erro ao baixar atualização.", Toast.LENGTH_LONG).show()
                 }
             }
         }.start()
