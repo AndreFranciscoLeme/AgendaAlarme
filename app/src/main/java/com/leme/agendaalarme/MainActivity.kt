@@ -9,9 +9,11 @@ import android.content.res.ColorStateList
 import android.graphics.Color
 import android.graphics.Typeface
 import android.graphics.drawable.GradientDrawable
+import android.media.RingtoneManager
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
+import android.os.PowerManager
 import android.provider.Settings
 import android.view.Gravity
 import android.view.View
@@ -28,6 +30,9 @@ import androidx.core.content.ContextCompat
 
 class MainActivity : AppCompatActivity() {
     private val REQ_PERMISSIONS = 100
+    private val REQ_RINGTONE = 200
+    private lateinit var batteryStatusBadge: TextView
+    private lateinit var exactAlarmStatusBadge: TextView
     private lateinit var scroll: ScrollView
     private lateinit var statusCard: LinearLayout
     private lateinit var calCard: LinearLayout
@@ -283,7 +288,7 @@ class MainActivity : AppCompatActivity() {
             setTextColor(textSecondary)
             setPadding(0, dp(4), 0, dp(10))
         })
-        setupCard.addView(setupRow("🔋", "Bateria sem restrições") {
+        val batteryRow = setupRow("🔋", "Bateria sem restrições") {
             try {
                 startActivity(Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS).apply {
                     data = Uri.parse("package:$packageName")
@@ -291,8 +296,10 @@ class MainActivity : AppCompatActivity() {
             } catch (_: Exception) {
                 openAppSettings()
             }
-        })
-        setupCard.addView(setupRow("⏰", "Alarmes e lembretes exatos") {
+        }
+        batteryStatusBadge = batteryRow.getChildAt(2) as TextView
+        setupCard.addView(batteryRow)
+        val exactRow = setupRow("⏰", "Alarmes e lembretes exatos") {
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
                 try {
                     startActivity(Intent(Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM).apply {
@@ -304,14 +311,20 @@ class MainActivity : AppCompatActivity() {
             } else {
                 Toast.makeText(this, "Já liberado nesta versão do Android.", Toast.LENGTH_SHORT).show()
             }
-        })
+        }
+        exactAlarmStatusBadge = exactRow.getChildAt(2) as TextView
+        setupCard.addView(exactRow)
         setupCard.addView(setupRow("🔒", "Tela de bloqueio / Início automático") {
             openAppSettings()
+        })
+        setupCard.addView(setupRow("🎵", "Som do alarme") {
+            pickAlarmSound()
         })
         setupCard.addView(setupRow("🔔", "Testar alarme em 60 segundos") {
             scheduleQuickTestAlarm()
         })
         root.addView(setupCard, cardParams(top = 16))
+        updateChecklistBadges()
 
         outer.addView(scroll)
 
@@ -355,6 +368,63 @@ class MainActivity : AppCompatActivity() {
             val color = if (idx == activeIndex) Color.WHITE else statusOff
             ico.setTextColor(color)
             txt.setTextColor(color)
+        }
+    }
+
+    override fun onResume() {
+        super.onResume()
+        if (::batteryStatusBadge.isInitialized) {
+            updateChecklistBadges()
+        }
+    }
+
+    private fun updateChecklistBadges() {
+        val pm = getSystemService(Context.POWER_SERVICE) as PowerManager
+        val batteryOk = pm.isIgnoringBatteryOptimizations(packageName)
+        batteryStatusBadge.text = if (batteryOk) "✅ OK" else "⚠️ Abrir"
+        batteryStatusBadge.setTextColor(
+            if (batteryOk) accentTeal else Color.parseColor("#FBBF24")
+        )
+
+        val exactOk = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+            val am = getSystemService(Context.ALARM_SERVICE) as AlarmManager
+            am.canScheduleExactAlarms()
+        } else {
+            true
+        }
+        exactAlarmStatusBadge.text = if (exactOk) "✅ OK" else "⚠️ Abrir"
+        exactAlarmStatusBadge.setTextColor(
+            if (exactOk) accentTeal else Color.parseColor("#FBBF24")
+        )
+    }
+
+    @Suppress("DEPRECATION")
+    private fun pickAlarmSound() {
+        val prefs = getSharedPreferences("agenda_alarme", Context.MODE_PRIVATE)
+        val saved = prefs.getString("alarm_sound_uri", null)
+        val currentUri = if (!saved.isNullOrBlank()) Uri.parse(saved)
+        else RingtoneManager.getDefaultUri(RingtoneManager.TYPE_ALARM)
+        val intent = Intent(RingtoneManager.ACTION_RINGTONE_PICKER).apply {
+            putExtra(RingtoneManager.EXTRA_RINGTONE_TYPE, RingtoneManager.TYPE_ALARM)
+            putExtra(RingtoneManager.EXTRA_RINGTONE_TITLE, "Escolher som do alarme")
+            putExtra(RingtoneManager.EXTRA_RINGTONE_SHOW_DEFAULT, true)
+            putExtra(RingtoneManager.EXTRA_RINGTONE_SHOW_SILENT, false)
+            putExtra(RingtoneManager.EXTRA_RINGTONE_EXISTING_URI, currentUri)
+        }
+        startActivityForResult(intent, REQ_RINGTONE)
+    }
+
+    @Deprecated("Deprecated in Java")
+    override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
+        super.onActivityResult(requestCode, resultCode, data)
+        if (requestCode == REQ_RINGTONE && resultCode == RESULT_OK) {
+            @Suppress("DEPRECATION")
+            val uri: Uri? = data?.getParcelableExtra(RingtoneManager.EXTRA_RINGTONE_PICKED_URI)
+            getSharedPreferences("agenda_alarme", Context.MODE_PRIVATE)
+                .edit()
+                .putString("alarm_sound_uri", uri?.toString())
+                .apply()
+            Toast.makeText(this, "Som do alarme atualizado!", Toast.LENGTH_SHORT).show()
         }
     }
 

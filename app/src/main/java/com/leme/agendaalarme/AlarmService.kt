@@ -9,8 +9,11 @@ import android.content.Intent
 import android.media.AudioAttributes
 import android.media.Ringtone
 import android.media.RingtoneManager
+import android.net.Uri
 import android.os.Build
+import android.os.Handler
 import android.os.IBinder
+import android.os.Looper
 import android.os.PowerManager
 import android.os.VibrationEffect
 import android.os.Vibrator
@@ -20,6 +23,8 @@ class AlarmService : Service() {
     private var ringtone: Ringtone? = null
     private var vibrator: Vibrator? = null
     private var wakeLock: PowerManager.WakeLock? = null
+    private val timeoutHandler = Handler(Looper.getMainLooper())
+    private val timeoutRunnable = Runnable { stopAlarmAndSelf() }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         when (intent?.action) {
@@ -96,6 +101,8 @@ class AlarmService : Service() {
 
         startForeground(NOTIFICATION_ID, notification)
         startSoundAndVibration()
+        timeoutHandler.removeCallbacks(timeoutRunnable)
+        timeoutHandler.postDelayed(timeoutRunnable, AUTO_TIMEOUT_MS)
 
         try {
             startActivity(alarmIntent)
@@ -146,8 +153,14 @@ class AlarmService : Service() {
 
     private fun startSoundAndVibration() {
         if (ringtone?.isPlaying != true) {
-            val uri = RingtoneManager.getDefaultUri(RingtoneManager.TYPE_ALARM)
-                ?: RingtoneManager.getDefaultUri(RingtoneManager.TYPE_RINGTONE)
+            val prefs = getSharedPreferences("agenda_alarme", Context.MODE_PRIVATE)
+            val savedUriStr = prefs.getString("alarm_sound_uri", null)
+            val uri = if (!savedUriStr.isNullOrBlank()) {
+                Uri.parse(savedUriStr)
+            } else {
+                RingtoneManager.getDefaultUri(RingtoneManager.TYPE_ALARM)
+                    ?: RingtoneManager.getDefaultUri(RingtoneManager.TYPE_RINGTONE)
+            }
             ringtone = RingtoneManager.getRingtone(this, uri)?.apply {
                 if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
                     isLooping = true
@@ -172,6 +185,7 @@ class AlarmService : Service() {
     }
 
     private fun stopAlarmAndSelf() {
+        timeoutHandler.removeCallbacks(timeoutRunnable)
         try { ringtone?.stop() } catch (_: Exception) {}
         ringtone = null
         try { vibrator?.cancel() } catch (_: Exception) {}
@@ -185,6 +199,7 @@ class AlarmService : Service() {
     }
 
     override fun onDestroy() {
+        timeoutHandler.removeCallbacks(timeoutRunnable)
         try { ringtone?.stop() } catch (_: Exception) {}
         try { vibrator?.cancel() } catch (_: Exception) {}
         try {
@@ -198,6 +213,7 @@ class AlarmService : Service() {
     companion object {
         const val CHANNEL_ID = "agenda_alarme_v2"
         const val NOTIFICATION_ID = 1002
+        const val AUTO_TIMEOUT_MS = 120_000L
         const val ACTION_STOP = "com.leme.agendaalarme.ACTION_STOP"
         const val ACTION_SNOOZE = "com.leme.agendaalarme.ACTION_SNOOZE"
 
