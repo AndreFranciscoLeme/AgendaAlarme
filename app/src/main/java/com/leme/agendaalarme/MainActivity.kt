@@ -323,6 +323,9 @@ class MainActivity : AppCompatActivity() {
         setupCard.addView(setupRow("🔔", "Testar alarme em 60 segundos") {
             scheduleQuickTestAlarm()
         })
+        setupCard.addView(setupRow("🔄", "Verificar atualização") {
+            checkForUpdates()
+        })
         root.addView(setupCard, cardParams(top = 16))
         updateChecklistBadges()
 
@@ -426,6 +429,78 @@ class MainActivity : AppCompatActivity() {
                 .apply()
             Toast.makeText(this, "Som do alarme atualizado!", Toast.LENGTH_SHORT).show()
         }
+    }
+
+    private fun checkForUpdates() {
+        val currentVersion = try {
+            packageManager.getPackageInfo(packageName, 0).versionName ?: "1.10"
+        } catch (_: Exception) {
+            "1.10"
+        }
+        Toast.makeText(this, "Verificando atualização (atual: v$currentVersion)...", Toast.LENGTH_SHORT).show()
+        Thread {
+            try {
+                val url = java.net.URL("https://api.github.com/repos/AndreFranciscoLeme/AgendaAlarme/releases/latest")
+                val conn = (url.openConnection() as java.net.HttpURLConnection).apply {
+                    connectTimeout = 8000
+                    readTimeout = 8000
+                    setRequestProperty("Accept", "application/vnd.github+json")
+                }
+                val code = conn.responseCode
+                if (code == 404) {
+                    runOnUiThread {
+                        Toast.makeText(
+                            this,
+                            "Nenhuma atualização publicada ainda (atual: v$currentVersion).",
+                            Toast.LENGTH_LONG
+                        ).show()
+                    }
+                    return@Thread
+                }
+                val body = conn.inputStream.bufferedReader().readText()
+                val json = org.json.JSONObject(body)
+                val tag = json.optString("tag_name", "").removePrefix("v").trim()
+                val pageUrl = json.optString("html_url", "https://github.com/AndreFranciscoLeme/AgendaAlarme/releases")
+                var apkUrl = pageUrl
+                val assets = json.optJSONArray("assets")
+                if (assets != null) {
+                    for (i in 0 until assets.length()) {
+                        val a = assets.getJSONObject(i)
+                        val name = a.optString("name", "")
+                        if (name.endsWith(".apk", ignoreCase = true)) {
+                            apkUrl = a.optString("browser_download_url", pageUrl)
+                            break
+                        }
+                    }
+                }
+                runOnUiThread {
+                    if (tag.isNotBlank() && tag != currentVersion) {
+                        androidx.appcompat.app.AlertDialog.Builder(this)
+                            .setTitle("Nova versão disponível: v$tag")
+                            .setMessage("Você está usando a v$currentVersion. Deseja baixar a v$tag para instalar por cima?")
+                            .setPositiveButton("Baixar") { _, _ ->
+                                startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(apkUrl)))
+                            }
+                            .setNegativeButton("Agora não", null)
+                            .show()
+                    } else {
+                        Toast.makeText(
+                            this,
+                            "Você já está na versão mais recente (v$currentVersion)!",
+                            Toast.LENGTH_LONG
+                        ).show()
+                    }
+                }
+            } catch (_: Exception) {
+                runOnUiThread {
+                    Toast.makeText(
+                        this,
+                        "Não foi possível verificar agora. Confira a internet.",
+                        Toast.LENGTH_LONG
+                    ).show()
+                }
+            }
+        }.start()
     }
 
     private fun scheduleQuickTestAlarm() {
