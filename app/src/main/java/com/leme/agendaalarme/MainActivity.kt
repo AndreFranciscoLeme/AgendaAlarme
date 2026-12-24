@@ -51,6 +51,8 @@ class MainActivity : AppCompatActivity() {
     private var navBg = Color.parseColor("#0B1114")
     private var cardBg = Color.parseColor("#151E22")
     private var cardStroke = Color.parseColor("#243238")
+    private var rowBg = Color.parseColor("#111A1E")
+    private var rowStroke = Color.parseColor("#243238")
     private var dividerColor = Color.parseColor("#202D33")
     private var accentTeal = Color.parseColor("#17D3B5")
     private var accentTealSoft = Color.parseColor("#2DD4BF")
@@ -67,6 +69,8 @@ class MainActivity : AppCompatActivity() {
             navBg = Color.parseColor("#F0F4F5")
             cardBg = Color.parseColor("#FFFFFF")
             cardStroke = Color.parseColor("#DCE5E8")
+            rowBg = Color.parseColor("#F4F7F8")
+            rowStroke = Color.parseColor("#DCE5E8")
             dividerColor = Color.parseColor("#E5ECEF")
             accentTeal = Color.parseColor("#11BFA4")
             accentTealSoft = Color.parseColor("#0EA58E")
@@ -79,6 +83,8 @@ class MainActivity : AppCompatActivity() {
             navBg = Color.parseColor("#0B1114")
             cardBg = Color.parseColor("#151E22")
             cardStroke = Color.parseColor("#243238")
+            rowBg = Color.parseColor("#111A1E")
+            rowStroke = Color.parseColor("#243238")
             dividerColor = Color.parseColor("#202D33")
             accentTeal = Color.parseColor("#17D3B5")
             accentTealSoft = Color.parseColor("#2DD4BF")
@@ -659,7 +665,7 @@ class MainActivity : AppCompatActivity() {
         LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
-            background = roundRect(Color.parseColor("#0D1920"), 12f, Color.parseColor("#1D333D"), 1)
+            background = roundRect(rowBg, 12f, rowStroke, 1)
             setPadding(dp(12), dp(12), dp(12), dp(12))
             layoutParams = LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT,
@@ -736,6 +742,9 @@ class MainActivity : AppCompatActivity() {
         calContainer.removeAllViews()
         val selected = CalendarSync.getSelectedCalendarIds(this).toMutableSet()
         val cals = CalendarSync.listCalendars(this)
+        val existingIds = cals.map { it.id }.toSet()
+        selected.retainAll(existingIds)
+        CalendarSync.setSelectedCalendarIds(this, selected)
         if (cals.isEmpty()) {
             calContainer.addView(TextView(this).apply {
                 text = "Nenhuma agenda encontrada no aparelho."
@@ -903,7 +912,7 @@ class MainActivity : AppCompatActivity() {
         val row = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
-            background = roundRect(Color.parseColor("#0D1920"), 12f, Color.parseColor("#1D333D"), 1)
+            background = roundRect(rowBg, 12f, rowStroke, 1)
             setPadding(dp(12), dp(12), dp(12), dp(12))
             layoutParams = LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT,
