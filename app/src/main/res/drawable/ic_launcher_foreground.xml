@@ -1,0 +1,54 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <!-- Left alarm bell -->
+    <path
+        android:fillColor="#00D1B2"
+        android:pathData="M31,34 C28,31 28,26 32,24 C36,22 40,25 41,28 L31,34 Z" />
+    <!-- Right alarm bell -->
+    <path
+        android:fillColor="#00D1B2"
+        android:pathData="M77,34 C80,31 80,26 76,24 C72,22 68,25 67,28 L77,34 Z" />
+    <!-- Left foot -->
+    <path
+        android:fillColor="#00000000"
+        android:strokeColor="#00D1B2"
+        android:strokeWidth="4"
+        android:strokeLineCap="round"
+        android:pathData="M38,76 L33,82" />
+    <!-- Right foot -->
+    <path
+        android:fillColor="#00000000"
+        android:strokeColor="#00D1B2"
+        android:strokeWidth="4"
+        android:strokeLineCap="round"
+        android:pathData="M70,76 L75,82" />
+    <!-- Outer clock ring -->
+    <path
+        android:fillColor="#14292B"
+        android:strokeColor="#00D1B2"
+        android:strokeWidth="4.5"
+        android:pathData="M54,31 A24,24 0 1,0 54,79 A24,24 0 1,0 54,31 Z" />
+    <!-- Inner subtle dial marks (12, 3, 6, 9) -->
+    <path
+        android:fillColor="#00000000"
+        android:strokeColor="#80FFFFFF"
+        android:strokeWidth="2.5"
+        android:strokeLineCap="round"
+        android:pathData="M54,36 L54,39 M54,71 L54,74 M35,55 L38,55 M70,55 L73,55" />
+    <!-- Clock hands (hour + minute) -->
+    <path
+        android:fillColor="#00000000"
+        android:strokeColor="#FFFFFF"
+        android:strokeWidth="3.8"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round"
+        android:pathData="M54,43 L54,55 L63,60" />
+    <!-- Center pin -->
+    <path
+        android:fillColor="#00D1B2"
+        android:pathData="M54,52 A3,3 0 1,0 54,58 A3,3 0 1,0 54,52 Z" />
+</vector>
