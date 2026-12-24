@@ -15,8 +15,8 @@ import android.os.Bundle
 import android.provider.Settings
 import android.view.Gravity
 import android.view.View
-import android.widget.Button
-import android.widget.CheckBox
+import android.widget.FrameLayout
+import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.ScrollView
 import android.widget.TextView
@@ -28,35 +28,52 @@ import androidx.core.content.ContextCompat
 
 class MainActivity : AppCompatActivity() {
     private val REQ_PERMISSIONS = 100
+    private lateinit var scroll: ScrollView
+    private lateinit var statusCard: LinearLayout
+    private lateinit var calCard: LinearLayout
+    private lateinit var alarmCard: LinearLayout
     private lateinit var calContainer: LinearLayout
     private lateinit var alarmsContainer: LinearLayout
-    private lateinit var statusDot: View
+    private lateinit var statusIcon: TextView
     private lateinit var statusText: TextView
     private lateinit var toggleSwitch: SwitchCompat
     private lateinit var countBadge: TextView
 
-    private val bgDark = Color.parseColor("#0B1620")
-    private val cardBg = Color.parseColor("#132333")
-    private val cardStroke = Color.parseColor("#1F3A4D")
-    private val accentTeal = Color.parseColor("#2DD4BF")
-    private val accentTealDark = Color.parseColor("#0F2928")
+    private val navItems = mutableListOf<Pair<TextView, TextView>>()
+
+    private val bgDark = Color.parseColor("#081218")
+    private val navBg = Color.parseColor("#0A141A")
+    private val cardBg = Color.parseColor("#111E26")
+    private val cardStroke = Color.parseColor("#1E353F")
+    private val dividerColor = Color.parseColor("#1A2E38")
+    private val accentTeal = Color.parseColor("#00E5B8")
+    private val accentTealSoft = Color.parseColor("#2DD4BF")
+    private val accentTealDark = Color.parseColor("#0A2929")
     private val textPrimary = Color.parseColor("#F1F5F9")
-    private val textSecondary = Color.parseColor("#94A3B8")
+    private val textSecondary = Color.parseColor("#8FA3B0")
     private val statusOff = Color.parseColor("#64748B")
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
 
         window.statusBarColor = bgDark
-        window.navigationBarColor = bgDark
+        window.navigationBarColor = navBg
 
-        val scroll = ScrollView(this).apply {
+        val outer = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setBackgroundColor(bgDark)
+        }
+
+        scroll = ScrollView(this).apply {
             setBackgroundColor(bgDark)
             isVerticalScrollBarEnabled = false
+            layoutParams = LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f
+            )
         }
         val root = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            setPadding(dp(20), dp(28), dp(20), dp(36))
+            setPadding(dp(18), dp(24), dp(18), dp(24))
         }
         scroll.addView(root)
 
@@ -65,21 +82,29 @@ class MainActivity : AppCompatActivity() {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
         }
-        val iconCircle = TextView(this).apply {
-            text = "⏰"
-            textSize = 22f
-            gravity = Gravity.CENTER
-            background = roundRect(accentTealDark, 14f, accentTeal, 1)
-            layoutParams = LinearLayout.LayoutParams(dp(46), dp(46)).apply {
+        val iconFrame = FrameLayout(this).apply {
+            background = roundRect(Color.parseColor("#0D2426"), 16f, Color.parseColor("#1C5B5A"), 1)
+            setPadding(dp(6), dp(6), dp(6), dp(6))
+            layoutParams = LinearLayout.LayoutParams(dp(56), dp(56)).apply {
                 marginEnd = dp(14)
             }
         }
+        val iconImg = ImageView(this).apply {
+            setImageResource(R.mipmap.ic_launcher)
+            scaleType = ImageView.ScaleType.FIT_CENTER
+            layoutParams = FrameLayout.LayoutParams(
+                FrameLayout.LayoutParams.MATCH_PARENT,
+                FrameLayout.LayoutParams.MATCH_PARENT
+            )
+        }
+        iconFrame.addView(iconImg)
+
         val titleCol = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
         }
         titleCol.addView(TextView(this).apply {
             text = "Agenda Alarme"
-            textSize = 24f
+            textSize = 25f
             typeface = Typeface.create("sans-serif-medium", Typeface.BOLD)
             setTextColor(textPrimary)
         })
@@ -88,12 +113,12 @@ class MainActivity : AppCompatActivity() {
             textSize = 13f
             setTextColor(textSecondary)
         })
-        titleRow.addView(iconCircle)
+        titleRow.addView(iconFrame)
         titleRow.addView(titleCol)
         root.addView(titleRow)
 
         // Status / Toggle Card
-        val statusCard = card()
+        statusCard = card()
         val toggleRow = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
@@ -102,39 +127,42 @@ class MainActivity : AppCompatActivity() {
             orientation = LinearLayout.VERTICAL
             layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
         }
-        val dotRow = LinearLayout(this).apply {
+        val statusLine = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
         }
-        statusDot = View(this).apply {
-            layoutParams = LinearLayout.LayoutParams(dp(10), dp(10)).apply {
-                marginEnd = dp(8)
-            }
+        statusIcon = TextView(this).apply {
+            text = "⏰"
+            textSize = 15f
+            layoutParams = LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.WRAP_CONTENT,
+                LinearLayout.LayoutParams.WRAP_CONTENT
+            ).apply { marginEnd = dp(8) }
         }
         statusText = TextView(this).apply {
-            textSize = 16f
+            textSize = 17f
             typeface = Typeface.create("sans-serif-medium", Typeface.BOLD)
             setTextColor(textPrimary)
         }
-        dotRow.addView(statusDot)
-        dotRow.addView(statusText)
-        statusInfo.addView(dotRow)
+        statusLine.addView(statusIcon)
+        statusLine.addView(statusText)
+        statusInfo.addView(statusLine)
         statusInfo.addView(TextView(this).apply {
             text = "Monitora os próximos 7 dias"
-            textSize = 12f
+            textSize = 12.5f
             setTextColor(textSecondary)
-            setPadding(0, dp(4), 0, 0)
+            setPadding(0, dp(3), 0, 0)
         })
 
         toggleSwitch = SwitchCompat(this).apply {
             isChecked = CalendarSync.isEnabled(this@MainActivity)
             thumbTintList = ColorStateList(
                 arrayOf(intArrayOf(android.R.attr.state_checked), intArrayOf()),
-                intArrayOf(accentTeal, Color.parseColor("#CBD5E1"))
+                intArrayOf(Color.WHITE, Color.WHITE)
             )
             trackTintList = ColorStateList(
                 arrayOf(intArrayOf(android.R.attr.state_checked), intArrayOf()),
-                intArrayOf(Color.parseColor("#115E59"), Color.parseColor("#334155"))
+                intArrayOf(accentTeal, Color.parseColor("#334855"))
             )
             setOnCheckedChangeListener { _, checked ->
                 if (checked && !hasCalendarPermission()) {
@@ -159,15 +187,15 @@ class MainActivity : AppCompatActivity() {
         toggleRow.addView(toggleSwitch)
         statusCard.addView(toggleRow)
 
-        val syncBtn = Button(this).apply {
-            text = "Sincronizar agora"
-            isAllCaps = false
-            textSize = 15f
+        val syncBtn = TextView(this).apply {
+            text = "↻  Sincronizar agora"
+            textSize = 15.5f
+            gravity = Gravity.CENTER
             typeface = Typeface.create("sans-serif-medium", Typeface.BOLD)
-            setTextColor(Color.parseColor("#042F2E"))
+            setTextColor(Color.parseColor("#042523"))
             background = roundRect(accentTeal, 12f)
             layoutParams = LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.MATCH_PARENT, dp(46)
+                LinearLayout.LayoutParams.MATCH_PARENT, dp(48)
             ).apply { topMargin = dp(16) }
             setOnClickListener {
                 if (!hasCalendarPermission()) {
@@ -188,13 +216,13 @@ class MainActivity : AppCompatActivity() {
         root.addView(statusCard, cardParams(top = 20))
 
         // Calendars Section Card
-        val calCard = card()
+        calCard = card()
         calCard.addView(TextView(this).apply {
             text = "AGENDAS MONITORADAS"
-            textSize = 11f
+            textSize = 11.5f
             letterSpacing = 0.08f
             typeface = Typeface.create("sans-serif-medium", Typeface.BOLD)
-            setTextColor(accentTeal)
+            setTextColor(accentTealSoft)
         })
         calCard.addView(TextView(this).apply {
             text = "Se nenhuma estiver marcada, todas são monitoradas."
@@ -209,27 +237,27 @@ class MainActivity : AppCompatActivity() {
         root.addView(calCard, cardParams(top = 16))
 
         // Alarms Section Card
-        val alarmCard = card()
+        alarmCard = card()
         val alarmHeaderRow = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
-            setPadding(0, 0, 0, dp(10))
+            setPadding(0, 0, 0, dp(12))
         }
         alarmHeaderRow.addView(TextView(this).apply {
             text = "PRÓXIMOS ALARMES"
-            textSize = 11f
+            textSize = 11.5f
             letterSpacing = 0.08f
             typeface = Typeface.create("sans-serif-medium", Typeface.BOLD)
-            setTextColor(accentTeal)
+            setTextColor(accentTealSoft)
             layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
         })
         countBadge = TextView(this).apply {
             text = "0"
             textSize = 12f
             typeface = Typeface.create("sans-serif-medium", Typeface.BOLD)
-            setTextColor(accentTeal)
-            background = roundRect(accentTealDark, 10f, Color.parseColor("#115E59"), 1)
-            setPadding(dp(10), dp(2), dp(10), dp(2))
+            setTextColor(accentTealSoft)
+            background = roundRect(accentTealDark, 99f, Color.parseColor("#185050"), 1)
+            setPadding(dp(12), dp(3), dp(12), dp(3))
         }
         alarmHeaderRow.addView(countBadge)
         alarmCard.addView(alarmHeaderRow)
@@ -240,7 +268,40 @@ class MainActivity : AppCompatActivity() {
         alarmCard.addView(alarmsContainer)
         root.addView(alarmCard, cardParams(top = 16))
 
-        setContentView(scroll)
+        outer.addView(scroll)
+
+        // Bottom Navigation Bar
+        val bottomDivider = View(this).apply {
+            setBackgroundColor(Color.parseColor("#1A2F38"))
+            layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, dp(1))
+        }
+        outer.addView(bottomDivider)
+
+        val bottomBar = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            setBackgroundColor(navBg)
+            setPadding(dp(8), dp(10), dp(8), dp(12))
+        }
+        bottomBar.addView(navItem("⌂", "Home", 0) {
+            selectNav(0)
+            scroll.smoothScrollTo(0, 0)
+        })
+        bottomBar.addView(navItem("⏰", "Alarmes", 1) {
+            selectNav(1)
+            scroll.smoothScrollTo(0, alarmCard.top)
+        })
+        bottomBar.addView(navItem("📅", "Calendários", 2) {
+            selectNav(2)
+            scroll.smoothScrollTo(0, calCard.top)
+        })
+        bottomBar.addView(navItem("⚙", "Ajustes", 3) {
+            selectNav(3)
+            openAppSettings()
+        })
+        outer.addView(bottomBar)
+
+        setContentView(outer)
+        selectNav(0)
         updateStatusVisual(CalendarSync.isEnabled(this))
 
         if (!hasCalendarPermission()) {
@@ -251,9 +312,66 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
+    private fun navItem(icon: String, label: String, index: Int, onClick: () -> Unit): LinearLayout {
+        val item = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            gravity = Gravity.CENTER
+            layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
+            setOnClickListener { onClick() }
+        }
+        val ico = TextView(this).apply {
+            text = icon
+            textSize = 19f
+            gravity = Gravity.CENTER
+        }
+        val txt = TextView(this).apply {
+            text = label
+            textSize = 11f
+            gravity = Gravity.CENTER
+            setPadding(0, dp(2), 0, 0)
+        }
+        item.addView(ico)
+        item.addView(txt)
+        navItems.add(ico to txt)
+        return item
+    }
+
+    private fun selectNav(activeIndex: Int) {
+        navItems.forEachIndexed { idx, (ico, txt) ->
+            val color = if (idx == activeIndex) Color.WHITE else statusOff
+            ico.setTextColor(color)
+            txt.setTextColor(color)
+        }
+    }
+
+    private fun openAppSettings() {
+        try {
+            startActivity(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS).apply {
+                data = Uri.parse("package:$packageName")
+            })
+        } catch (_: Exception) {
+            Toast.makeText(this, "Abra as configurações do app no celular.", Toast.LENGTH_SHORT).show()
+        }
+    }
+
     private fun updateStatusVisual(enabled: Boolean) {
-        statusDot.background = roundRect(if (enabled) accentTeal else statusOff, 99f)
         statusText.text = if (enabled) "Despertador ativo" else "Despertador pausado"
+        statusIcon.alpha = if (enabled) 1f else 0.6f
+    }
+
+    private fun friendlyCalendarName(raw: String): String = when {
+        raw.equals("calendar_displayname_local", ignoreCase = true) -> "Calendário Local"
+        raw.equals("calendar_displayname_birthday", ignoreCase = true) -> "Aniversários"
+        else -> raw
+    }
+
+    private fun calendarEmoji(friendlyName: String): String = when {
+        friendlyName.contains("Local", ignoreCase = true) -> "📅"
+        friendlyName.contains("Anivers", ignoreCase = true) -> "🎂"
+        friendlyName.contains("Família", ignoreCase = true) ||
+            friendlyName.contains("Familia", ignoreCase = true) -> "👥"
+        friendlyName.contains("Medic", ignoreCase = true) -> "💊"
+        else -> "📆"
     }
 
     private fun hasCalendarPermission(): Boolean =
@@ -292,24 +410,82 @@ class MainActivity : AppCompatActivity() {
             })
             return
         }
-        for (cal in cals) {
-            val cb = CheckBox(this).apply {
-                text = cal.name
-                textSize = 14f
-                setTextColor(textPrimary)
-                buttonTintList = ColorStateList(
-                    arrayOf(intArrayOf(android.R.attr.state_checked), intArrayOf()),
-                    intArrayOf(accentTeal, textSecondary)
-                )
-                setPadding(dp(6), dp(6), dp(6), dp(6))
-                isChecked = cal.id in selected
-                setOnCheckedChangeListener { _, checked ->
-                    if (checked) selected.add(cal.id) else selected.remove(cal.id)
-                    CalendarSync.setSelectedCalendarIds(this@MainActivity, selected)
-                    refreshAlarms()
+        cals.forEachIndexed { idx, cal ->
+            val friendly = friendlyCalendarName(cal.name)
+            val emoji = calendarEmoji(friendly)
+            var isChecked = cal.id in selected
+
+            val row = LinearLayout(this).apply {
+                orientation = LinearLayout.HORIZONTAL
+                gravity = Gravity.CENTER_VERTICAL
+                setPadding(dp(2), dp(13), dp(2), dp(13))
+            }
+
+            val circle = TextView(this).apply {
+                text = if (isChecked) "✓" else ""
+                textSize = 13f
+                gravity = Gravity.CENTER
+                setTextColor(Color.parseColor("#042523"))
+                typeface = Typeface.DEFAULT_BOLD
+                background = if (isChecked) {
+                    roundRect(accentTeal, 99f)
+                } else {
+                    roundRect(Color.TRANSPARENT, 99f, Color.parseColor("#3D5360"), 1)
+                }
+                layoutParams = LinearLayout.LayoutParams(dp(22), dp(22)).apply {
+                    marginEnd = dp(14)
                 }
             }
-            calContainer.addView(cb)
+
+            val icon = TextView(this).apply {
+                text = emoji
+                textSize = 16f
+                layoutParams = LinearLayout.LayoutParams(
+                    LinearLayout.LayoutParams.WRAP_CONTENT,
+                    LinearLayout.LayoutParams.WRAP_CONTENT
+                ).apply { marginEnd = dp(10) }
+            }
+
+            val label = TextView(this).apply {
+                text = friendly
+                textSize = 15f
+                setTextColor(textPrimary)
+                layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
+            }
+
+            val chevron = TextView(this).apply {
+                text = "›"
+                textSize = 20f
+                setTextColor(Color.parseColor("#556B79"))
+            }
+
+            row.addView(circle)
+            row.addView(icon)
+            row.addView(label)
+            row.addView(chevron)
+
+            row.setOnClickListener {
+                isChecked = !isChecked
+                if (isChecked) selected.add(cal.id) else selected.remove(cal.id)
+                circle.text = if (isChecked) "✓" else ""
+                circle.background = if (isChecked) {
+                    roundRect(accentTeal, 99f)
+                } else {
+                    roundRect(Color.TRANSPARENT, 99f, Color.parseColor("#3D5360"), 1)
+                }
+                CalendarSync.setSelectedCalendarIds(this@MainActivity, selected)
+                refreshAlarms()
+            }
+
+            calContainer.addView(row)
+            if (idx < cals.lastIndex) {
+                calContainer.addView(View(this).apply {
+                    setBackgroundColor(dividerColor)
+                    layoutParams = LinearLayout.LayoutParams(
+                        LinearLayout.LayoutParams.MATCH_PARENT, dp(1)
+                    ).apply { marginStart = dp(36) }
+                })
+            }
         }
     }
 
@@ -335,7 +511,7 @@ class MainActivity : AppCompatActivity() {
             val row = LinearLayout(this).apply {
                 orientation = LinearLayout.HORIZONTAL
                 gravity = Gravity.CENTER_VERTICAL
-                background = roundRect(Color.parseColor("#0F1D2B"), 12f, Color.parseColor("#1E3345"), 1)
+                background = roundRect(Color.parseColor("#0D1920"), 12f, Color.parseColor("#1D333D"), 1)
                 setPadding(dp(12), dp(12), dp(12), dp(12))
                 layoutParams = LinearLayout.LayoutParams(
                     LinearLayout.LayoutParams.MATCH_PARENT,
@@ -344,11 +520,11 @@ class MainActivity : AppCompatActivity() {
             }
             val badge = TextView(this).apply {
                 text = CalendarSync.formatTime(alarm.triggerAtMs)
-                textSize = 11f
+                textSize = 11.5f
                 typeface = Typeface.create("sans-serif-medium", Typeface.BOLD)
-                setTextColor(accentTeal)
+                setTextColor(accentTealSoft)
                 background = roundRect(accentTealDark, 8f)
-                setPadding(dp(8), dp(4), dp(8), dp(4))
+                setPadding(dp(9), dp(4), dp(9), dp(4))
                 layoutParams = LinearLayout.LayoutParams(
                     LinearLayout.LayoutParams.WRAP_CONTENT,
                     LinearLayout.LayoutParams.WRAP_CONTENT
@@ -366,11 +542,24 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
-    private fun emptyMessage(msg: String) = TextView(this).apply {
-        text = msg
-        textSize = 13f
-        setTextColor(textSecondary)
+    private fun emptyMessage(msg: String) = LinearLayout(this).apply {
+        orientation = LinearLayout.HORIZONTAL
+        gravity = Gravity.CENTER_VERTICAL
         setPadding(0, dp(4), 0, dp(4))
+        addView(TextView(this@MainActivity).apply {
+            text = "⏰"
+            textSize = 15f
+            alpha = 0.6f
+            layoutParams = LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.WRAP_CONTENT,
+                LinearLayout.LayoutParams.WRAP_CONTENT
+            ).apply { marginEnd = dp(8) }
+        })
+        addView(TextView(this@MainActivity).apply {
+            text = msg
+            textSize = 13f
+            setTextColor(textSecondary)
+        })
     }
 
     private fun card() = LinearLayout(this).apply {
