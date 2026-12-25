@@ -522,6 +522,7 @@ class MainActivity : AppCompatActivity() {
                 val conn = (url.openConnection() as java.net.HttpURLConnection).apply {
                     connectTimeout = 8000
                     readTimeout = 8000
+                    setRequestProperty("User-Agent", "AgendaAlarmeApp")
                     setRequestProperty("Accept", "application/vnd.github+json")
                 }
                 val code = conn.responseCode
