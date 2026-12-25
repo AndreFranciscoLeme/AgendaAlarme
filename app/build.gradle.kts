@@ -11,8 +11,8 @@ android {
         applicationId = "com.leme.agendaalarme"
         minSdk = 26
         targetSdk = 34
-        versionCode = 25
-        versionName = "2.7"
+        versionCode = 26
+        versionName = "2.8"
     }
 
     signingConfigs {
