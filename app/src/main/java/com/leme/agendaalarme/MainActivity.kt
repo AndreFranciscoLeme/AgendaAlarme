@@ -63,18 +63,18 @@ class MainActivity : AppCompatActivity() {
 
     private fun applyThemePalette() {
         isLightMode = getSharedPreferences("agenda_alarme", Context.MODE_PRIVATE)
-            .getBoolean("light_mode", false)
+            .getBoolean("light_mode", true)
         if (isLightMode) {
-            bgDark = Color.parseColor("#F0F4F5")
-            navBg = Color.parseColor("#F0F4F5")
+            bgDark = Color.parseColor("#F5F5F7")
+            navBg = Color.parseColor("#F5F5F7")
             cardBg = Color.parseColor("#FFFFFF")
-            cardStroke = Color.parseColor("#DCE5E8")
-            rowBg = Color.parseColor("#F4F7F8")
-            rowStroke = Color.parseColor("#DCE5E8")
-            dividerColor = Color.parseColor("#E5ECEF")
-            accentTeal = Color.parseColor("#11BFA4")
-            accentTealSoft = Color.parseColor("#0EA58E")
-            accentTealDark = Color.parseColor("#E2F7F3")
+            cardStroke = Color.parseColor("#E5E7EB")
+            rowBg = Color.parseColor("#F8F9FA")
+            rowStroke = Color.parseColor("#E5E7EB")
+            dividerColor = Color.parseColor("#ECEEF2")
+            accentTeal = Color.parseColor("#D99B26")
+            accentTealSoft = Color.parseColor("#C28416")
+            accentTealDark = Color.parseColor("#FEF3C7")
             textPrimary = Color.parseColor("#0F172A")
             textSecondary = Color.parseColor("#64748B")
             statusOff = Color.parseColor("#94A3B8")
@@ -183,6 +183,36 @@ class MainActivity : AppCompatActivity() {
         titleRow.addView(titleCol)
         titleRow.addView(themeBtn)
         root.addView(titleRow)
+
+        // Banner "Saúde do Alarme" (mockup Tela Principal)
+        val pmHealth = getSystemService(Context.POWER_SERVICE) as PowerManager
+        val batteryOkHealth = pmHealth.isIgnoringBatteryOptimizations(packageName)
+        val exactOkHealth = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+            (getSystemService(Context.ALARM_SERVICE) as AlarmManager).canScheduleExactAlarms()
+        } else true
+        val allProtected = batteryOkHealth && exactOkHealth
+        val healthBanner = TextView(this).apply {
+            text = if (allProtected) {
+                "🛡️  Saúde do Alarme: 100% Protegido"
+            } else {
+                "⚠️  Saúde do Alarme: Verifique as permissões abaixo"
+            }
+            textSize = 13f
+            typeface = Typeface.create("sans-serif-medium", Typeface.BOLD)
+            setTextColor(if (allProtected) Color.parseColor("#166534") else Color.parseColor("#92400E"))
+            background = roundRect(
+                if (allProtected) Color.parseColor("#DCFCE7") else Color.parseColor("#FEF3C7"),
+                12f,
+                if (allProtected) Color.parseColor("#BBF7D0") else Color.parseColor("#FDE68A"),
+                1
+            )
+            setPadding(dp(14), dp(10), dp(14), dp(10))
+            layoutParams = LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT,
+                LinearLayout.LayoutParams.WRAP_CONTENT
+            ).apply { topMargin = dp(14) }
+        }
+        root.addView(healthBanner)
 
         // Status / Toggle Card
         statusCard = card()
