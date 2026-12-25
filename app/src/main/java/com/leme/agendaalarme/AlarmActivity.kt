@@ -116,16 +116,41 @@ class AlarmActivity : AppCompatActivity() {
             ).apply { bottomMargin = dp(24) }
         }
 
+        val holdHandler = android.os.Handler(android.os.Looper.getMainLooper())
+        var holdDismissed = false
+        val holdRunnable = Runnable {
+            holdDismissed = true
+            stopAlarm()
+            finish()
+        }
+
         val stopBtn = Button(this).apply {
-            text = "DISPENSAR"
+            text = "SEGURE PARA DISPENSAR"
             isAllCaps = false
-            textSize = 19f
+            textSize = 18f
             typeface = Typeface.create("sans-serif-medium", Typeface.BOLD)
             setTextColor(Color.WHITE)
             background = roundRect(stopRed, 16f)
-            setOnClickListener {
-                stopAlarm()
-                finish()
+            setOnTouchListener { v, event ->
+                when (event.action) {
+                    android.view.MotionEvent.ACTION_DOWN -> {
+                        holdDismissed = false
+                        text = "Segure para desligar…"
+                        background = roundRect(Color.parseColor("#B93827"), 16f)
+                        holdHandler.postDelayed(holdRunnable, 1500L)
+                        true
+                    }
+                    android.view.MotionEvent.ACTION_UP, android.view.MotionEvent.ACTION_CANCEL -> {
+                        if (!holdDismissed) {
+                            holdHandler.removeCallbacks(holdRunnable)
+                            text = "SEGURE PARA DISPENSAR"
+                            background = roundRect(stopRed, 16f)
+                        }
+                        v.performClick()
+                        true
+                    }
+                    else -> false
+                }
             }
         }
 
