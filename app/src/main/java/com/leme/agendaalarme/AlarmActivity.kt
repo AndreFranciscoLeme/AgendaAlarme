@@ -29,9 +29,10 @@ class AlarmActivity : AppCompatActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
 
-        val bgDark = Color.parseColor("#0B1620")
-        val accentTeal = Color.parseColor("#2DD4BF")
-        val stopRed = Color.parseColor("#EF4444")
+        val bgDark = Color.parseColor("#110F0C")
+        val amber = Color.parseColor("#D99B26")
+        val amberSoft = Color.parseColor("#2A2112")
+        val stopRed = Color.parseColor("#D94B38")
 
         window.statusBarColor = bgDark
         window.navigationBarColor = bgDark
@@ -53,6 +54,8 @@ class AlarmActivity : AppCompatActivity() {
 
         val title = intent.getStringExtra("title") ?: "Compromisso"
         val eventStartMs = intent.getLongExtra("eventStartMs", 0L)
+        val calendarName = intent.getStringExtra("calendarName") ?: ""
+        val defaultSnooze = CalendarSync.getSnoozeMinutes(this)
         val nowStr = SimpleDateFormat("HH:mm", Locale("pt", "BR")).format(Date())
 
         val root = LinearLayout(this).apply {
@@ -60,57 +63,66 @@ class AlarmActivity : AppCompatActivity() {
             gravity = Gravity.CENTER
             background = GradientDrawable(
                 GradientDrawable.Orientation.TOP_BOTTOM,
-                intArrayOf(Color.parseColor("#0F2928"), bgDark)
+                intArrayOf(Color.parseColor("#241C0F"), bgDark, Color.parseColor("#0B0A08"))
             )
-            setPadding(dp(28), dp(48), dp(28), dp(48))
+            setPadding(dp(24), dp(40), dp(24), dp(36))
+        }
+
+        val eventHeader = TextView(this).apply {
+            text = "📅 ${title.uppercase(Locale("pt", "BR"))}"
+            textSize = 13f
+            letterSpacing = 0.08f
+            typeface = Typeface.create("sans-serif-medium", Typeface.BOLD)
+            setTextColor(amber)
+            gravity = Gravity.CENTER
+        }
+
+        val subHeader = TextView(this).apply {
+            val parts = mutableListOf<String>()
+            if (calendarName.isNotBlank()) parts.add("Agenda: $calendarName")
+            if (eventStartMs > 0L) parts.add("Evento: ${CalendarSync.formatTime(eventStartMs)}")
+            text = parts.joinToString(" • ").ifBlank { "Começa agora" }
+            textSize = 14f
+            setTextColor(Color.parseColor("#CBD5E1"))
+            gravity = Gravity.CENTER
+            setPadding(0, dp(6), 0, dp(32))
+        }
+
+        val iconView = TextView(this).apply {
+            text = "⏰"
+            textSize = 44f
+            gravity = Gravity.CENTER
         }
 
         val clockView = TextView(this).apply {
             text = nowStr
-            textSize = 68f
+            textSize = 76f
             typeface = Typeface.create("sans-serif-light", Typeface.BOLD)
             setTextColor(Color.WHITE)
             gravity = Gravity.CENTER
+            setPadding(0, dp(4), 0, dp(28))
         }
 
-        val pill = TextView(this).apply {
-            text = "⏰ ALARME DA AGENDA"
-            textSize = 12f
-            letterSpacing = 0.1f
+        val silentBadge = TextView(this).apply {
+            text = "🔇 Ignorando Modo Silencioso"
+            textSize = 12.5f
             typeface = Typeface.create("sans-serif-medium", Typeface.BOLD)
-            setTextColor(accentTeal)
-            background = roundRect(Color.parseColor("#132333"), 99f, accentTeal, 1)
-            setPadding(dp(16), dp(6), dp(16), dp(6))
+            setTextColor(amber)
+            background = roundRect(amberSoft, 99f, amber, 1)
+            setPadding(dp(16), dp(8), dp(16), dp(8))
             layoutParams = LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.WRAP_CONTENT,
                 LinearLayout.LayoutParams.WRAP_CONTENT
-            ).apply { topMargin = dp(20) }
-        }
-
-        val titleView = TextView(this).apply {
-            text = title
-            textSize = 26f
-            typeface = Typeface.create("sans-serif-medium", Typeface.BOLD)
-            setTextColor(Color.WHITE)
-            gravity = Gravity.CENTER
-            setPadding(0, dp(24), 0, dp(8))
-        }
-
-        val timeView = TextView(this).apply {
-            text = if (eventStartMs > 0L) "Evento: ${CalendarSync.formatTime(eventStartMs)}" else ""
-            textSize = 15f
-            setTextColor(Color.parseColor("#94A3B8"))
-            gravity = Gravity.CENTER
-            setPadding(0, 0, 0, dp(48))
+            ).apply { bottomMargin = dp(24) }
         }
 
         val stopBtn = Button(this).apply {
-            text = "PARAR ALARME"
+            text = "DISPENSAR"
             isAllCaps = false
-            textSize = 18f
+            textSize = 19f
             typeface = Typeface.create("sans-serif-medium", Typeface.BOLD)
             setTextColor(Color.WHITE)
-            background = roundRect(stopRed, 99f)
+            background = roundRect(stopRed, 16f)
             setOnClickListener {
                 stopAlarm()
                 finish()
@@ -118,29 +130,58 @@ class AlarmActivity : AppCompatActivity() {
         }
 
         val snoozeBtn = Button(this).apply {
-            text = "Soneca (5 minutos)"
+            text = "SONECA (+$defaultSnooze MIN)"
             isAllCaps = false
-            textSize = 16f
+            textSize = 17f
             typeface = Typeface.create("sans-serif-medium", Typeface.BOLD)
-            setTextColor(accentTeal)
-            background = roundRect(Color.parseColor("#132333"), 99f, accentTeal, 1)
+            setTextColor(Color.parseColor("#110F0C"))
+            background = roundRect(amber, 16f)
             setOnClickListener {
                 stopAlarm()
-                CalendarSync.scheduleSnooze(this@AlarmActivity, title, eventStartMs)
+                CalendarSync.scheduleSnooze(this@AlarmActivity, title, eventStartMs, defaultSnooze)
                 finish()
             }
         }
 
-        val btnParams = LinearLayout.LayoutParams(
-            LinearLayout.LayoutParams.MATCH_PARENT, dp(58)
-        ).apply { topMargin = dp(16) }
+        val quickRow = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER
+            layoutParams = LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT,
+                LinearLayout.LayoutParams.WRAP_CONTENT
+            ).apply { topMargin = dp(14) }
+        }
+        listOf(5, 10, 15).forEach { mins ->
+            quickRow.addView(Button(this).apply {
+                text = "+$mins min"
+                isAllCaps = false
+                textSize = 13f
+                setTextColor(amber)
+                background = roundRect(amberSoft, 12f, amber, 1)
+                layoutParams = LinearLayout.LayoutParams(0, dp(42), 1f).apply {
+                    marginStart = dp(4)
+                    marginEnd = dp(4)
+                }
+                setOnClickListener {
+                    stopAlarm()
+                    CalendarSync.scheduleSnooze(this@AlarmActivity, title, eventStartMs, mins)
+                    finish()
+                }
+            })
+        }
 
+        val btnParams = LinearLayout.LayoutParams(
+            LinearLayout.LayoutParams.MATCH_PARENT, dp(62)
+        ).apply { topMargin = dp(12) }
+
+        root.addView(eventHeader)
+        root.addView(subHeader)
+        root.addView(iconView)
         root.addView(clockView)
-        root.addView(pill)
-        root.addView(titleView)
-        root.addView(timeView)
+        root.addView(silentBadge)
         root.addView(stopBtn, btnParams)
         root.addView(snoozeBtn, btnParams)
+        root.addView(quickRow)
         setContentView(root)
 
         startAlarm()

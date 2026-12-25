@@ -25,6 +25,20 @@ class AlarmService : Service() {
     private var wakeLock: PowerManager.WakeLock? = null
     private val timeoutHandler = Handler(Looper.getMainLooper())
     private val timeoutRunnable = Runnable { stopAlarmAndSelf() }
+    private val volumeHandler = Handler(Looper.getMainLooper())
+    private var volumeStep = 0
+    private val volumeRampRunnable = object : Runnable {
+        override fun run() {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+                volumeStep++
+                val v = (volumeStep / 15f).coerceIn(0.05f, 1.0f)
+                try { ringtone?.volume = v } catch (_: Exception) {}
+                if (volumeStep < 15) {
+                    volumeHandler.postDelayed(this, 1000L)
+                }
+            }
+        }
+    }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         when (intent?.action) {
@@ -35,7 +49,8 @@ class AlarmService : Service() {
             ACTION_SNOOZE -> {
                 val title = intent.getStringExtra("title") ?: "Compromisso"
                 val eventStartMs = intent.getLongExtra("eventStartMs", 0L)
-                CalendarSync.scheduleSnooze(this, title, eventStartMs)
+                val mins = intent.getIntExtra("minutes", CalendarSync.getSnoozeMinutes(this))
+                CalendarSync.scheduleSnooze(this, title, eventStartMs, mins)
                 stopAlarmAndSelf()
                 return START_NOT_STICKY
             }
@@ -43,6 +58,8 @@ class AlarmService : Service() {
 
         val title = intent?.getStringExtra("title") ?: "Compromisso"
         val eventStartMs = intent?.getLongExtra("eventStartMs", 0L) ?: 0L
+        val calendarName = intent?.getStringExtra("calendarName") ?: ""
+        val mode = intent?.getStringExtra("mode") ?: "loud"
 
         acquireWakeLock()
         ensureNotificationChannel()
@@ -53,6 +70,8 @@ class AlarmService : Service() {
                 Intent.FLAG_ACTIVITY_SINGLE_TOP
             putExtra("title", title)
             putExtra("eventStartMs", eventStartMs)
+            putExtra("calendarName", calendarName)
+            putExtra("mode", mode)
         }
 
         val reqCode = (title.hashCode() and 0x7fffffff)
@@ -100,7 +119,7 @@ class AlarmService : Service() {
             .build()
 
         startForeground(NOTIFICATION_ID, notification)
-        startSoundAndVibration()
+        startSoundAndVibration(mode)
         timeoutHandler.removeCallbacks(timeoutRunnable)
         timeoutHandler.postDelayed(timeoutRunnable, AUTO_TIMEOUT_MS)
 
@@ -151,7 +170,8 @@ class AlarmService : Service() {
         }
     }
 
-    private fun startSoundAndVibration() {
+    private fun startSoundAndVibration(mode: String = "loud") {
+        val isSoft = mode == "soft"
         if (ringtone?.isPlaying != true) {
             val prefs = getSharedPreferences("agenda_alarme", Context.MODE_PRIVATE)
             val savedUriStr = prefs.getString("alarm_sound_uri", null)
@@ -163,7 +183,15 @@ class AlarmService : Service() {
             }
             ringtone = RingtoneManager.getRingtone(this, uri)?.apply {
                 if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
-                    isLooping = true
+                    isLooping = !isSoft
+                    if (CalendarSync.isGradualVolume(this@AlarmService) && !isSoft) {
+                        volume = 0.05f
+                        volumeStep = 1
+                        volumeHandler.removeCallbacks(volumeRampRunnable)
+                        volumeHandler.postDelayed(volumeRampRunnable, 1000L)
+                    } else if (isSoft) {
+                        volume = 0.45f
+                    }
                 }
                 audioAttributes = AudioAttributes.Builder()
                     .setUsage(AudioAttributes.USAGE_ALARM)
@@ -186,6 +214,7 @@ class AlarmService : Service() {
 
     private fun stopAlarmAndSelf() {
         timeoutHandler.removeCallbacks(timeoutRunnable)
+        volumeHandler.removeCallbacks(volumeRampRunnable)
         try { ringtone?.stop() } catch (_: Exception) {}
         ringtone = null
         try { vibrator?.cancel() } catch (_: Exception) {}

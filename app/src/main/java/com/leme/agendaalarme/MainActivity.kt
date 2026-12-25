@@ -335,6 +335,9 @@ class MainActivity : AppCompatActivity() {
         alarmCard.addView(alarmsContainer)
         root.addView(alarmCard, cardParams(top = 16))
 
+        // Regras e Filtros (v2.0)
+        root.addView(buildRulesCard(), cardParams(top = 16))
+
         // Checklist de configuração com 1 toque (qualquer Android / Xiaomi)
         val setupCard = card()
         setupCard.addView(TextView(this).apply {
@@ -653,6 +656,98 @@ class MainActivity : AppCompatActivity() {
             "Alarme de teste em 60s! Bloqueie a tela agora.",
             Toast.LENGTH_LONG
         ).show()
+    }
+
+    private fun buildRulesCard(): LinearLayout {
+        val rulesCard = card()
+        val amber = Color.parseColor("#D99B26")
+        rulesCard.addView(TextView(this).apply {
+            text = "REGRAS & FILTROS"
+            textSize = 11.5f
+            letterSpacing = 0.08f
+            typeface = Typeface.create("sans-serif-medium", Typeface.BOLD)
+            setTextColor(amber)
+            setPadding(0, 0, 0, dp(8))
+        })
+
+        // Antecedência
+        val leadNow = CalendarSync.getLeadTimeMinutes(this)
+        val leadLabel = if (leadNow <= 0) "Respeitar alerta da agenda" else "$leadNow min antes do evento"
+        rulesCard.addView(setupRow("⏱️", "Antecedência: $leadLabel") {
+            val options = arrayOf("Respeitar agenda", "5 minutos", "10 minutos", "15 minutos", "30 minutos")
+            val values = intArrayOf(0, 5, 10, 15, 30)
+            android.app.AlertDialog.Builder(this)
+                .setTitle("Antecedência do alarme")
+                .setItems(options) { _, which ->
+                    CalendarSync.setLeadTimeMinutes(this, values[which])
+                    if (CalendarSync.isEnabled(this)) {
+                        renderAlarms(CalendarSync.syncAndSchedule(this))
+                    }
+                    recreate()
+                }
+                .show()
+        })
+
+        // Palavras-chave de exclusão
+        val excludes = CalendarSync.getExcludeKeywords(this).sorted()
+        val kwText = if (excludes.isEmpty()) "Nenhuma" else excludes.joinToString(", ")
+        rulesCard.addView(setupRow("🚫", "Ignorar palavras: $kwText") {
+            val input = android.widget.EditText(this).apply {
+                hint = "Ex.: Feriado, Aniversário, Folga"
+                setText(excludes.joinToString(", "))
+            }
+            android.app.AlertDialog.Builder(this)
+                .setTitle("Ignorar eventos com estas palavras")
+                .setMessage("Separe por vírgula.")
+                .setView(input)
+                .setPositiveButton("Salvar") { _, _ ->
+                    val parsed = input.text.toString()
+                        .split(",")
+                        .map { it.trim() }
+                        .filter { it.isNotEmpty() }
+                        .toSet()
+                    CalendarSync.setExcludeKeywords(this, parsed)
+                    if (CalendarSync.isEnabled(this)) {
+                        renderAlarms(CalendarSync.syncAndSchedule(this))
+                    }
+                    recreate()
+                }
+                .setNegativeButton("Cancelar", null)
+                .show()
+        })
+
+        // Ignorar dia inteiro
+        val allDayOn = CalendarSync.isIgnoreAllDay(this)
+        rulesCard.addView(setupRow("📆", "Eventos de dia inteiro: ${if (allDayOn) "Ignorados" else "Permitidos"}") {
+            CalendarSync.setIgnoreAllDay(this, !allDayOn)
+            if (CalendarSync.isEnabled(this)) {
+                renderAlarms(CalendarSync.syncAndSchedule(this))
+            }
+            recreate()
+        })
+
+        // Volume gradual
+        val gradualOn = CalendarSync.isGradualVolume(this)
+        rulesCard.addView(setupRow("🔊", "Volume gradual (15s): ${if (gradualOn) "Ativo" else "Desativado"}") {
+            CalendarSync.setGradualVolume(this, !gradualOn)
+            recreate()
+        })
+
+        // Soneca padrão
+        val snoozeNow = CalendarSync.getSnoozeMinutes(this)
+        rulesCard.addView(setupRow("😴", "Soneca padrão: +$snoozeNow min") {
+            val options = arrayOf("5 minutos", "10 minutos", "15 minutos")
+            val values = intArrayOf(5, 10, 15)
+            android.app.AlertDialog.Builder(this)
+                .setTitle("Tempo padrão da soneca")
+                .setItems(options) { _, which ->
+                    CalendarSync.setSnoozeMinutes(this, values[which])
+                    recreate()
+                }
+                .show()
+        })
+
+        return rulesCard
     }
 
     private fun openXiaomiAutoStart() {
