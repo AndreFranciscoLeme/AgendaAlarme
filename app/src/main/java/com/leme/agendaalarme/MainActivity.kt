@@ -182,16 +182,27 @@ class MainActivity : AppCompatActivity() {
                 recreate()
             }
         }
+        val updateBtn = TextView(this).apply {
+            text = "🔄"
+            textSize = 18f
+            gravity = Gravity.CENTER
+            background = roundRect(cardBg, 99f, cardStroke, 1)
+            layoutParams = LinearLayout.LayoutParams(dp(42), dp(42)).apply {
+                marginEnd = dp(8)
+            }
+            setOnClickListener { checkForUpdates() }
+        }
         titleRow.addView(iconFrame)
         titleRow.addView(titleCol)
+        titleRow.addView(updateBtn)
         titleRow.addView(themeBtn)
         root.addView(titleRow)
 
-        // Banner "Saúde do Alarme" (mockup Tela Principal — atualiza ao vivo e abre/fecha checklist)
+        // Banner "Saúde do Alarme" + container expansível logo abaixo dele
         healthBanner = TextView(this).apply {
-            textSize = 13f
+            textSize = 12f
             typeface = Typeface.create("sans-serif-medium", Typeface.BOLD)
-            setPadding(dp(14), dp(10), dp(14), dp(10))
+            setPadding(dp(12), dp(10), dp(12), dp(10))
             layoutParams = LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT,
                 LinearLayout.LayoutParams.WRAP_CONTENT
@@ -202,6 +213,8 @@ class MainActivity : AppCompatActivity() {
             }
         }
         root.addView(healthBanner)
+        setupBody = card()
+        root.addView(setupBody, cardParams(top = 8))
 
         // Status / Toggle Card
         statusCard = card()
@@ -357,8 +370,7 @@ class MainActivity : AppCompatActivity() {
         // Regras e Filtros (v2.0)
         root.addView(buildRulesCard(), cardParams(top = 16))
 
-        // Checklist de configuração com 1 toque (qualquer Android / Xiaomi)
-        setupBody = card()
+        // Checklist de configuração com 1 toque (qualquer Android / Xiaomi) — fica dentro do banner no topo
         val setupCard = setupBody
         setupCard.addView(TextView(this).apply {
             text = "LIBERAR PARA TOCAR BLOQUEADO"
@@ -411,10 +423,6 @@ class MainActivity : AppCompatActivity() {
         setupCard.addView(setupRow("🔔", "Testar alarme em 60 segundos") {
             scheduleQuickTestAlarm()
         })
-        setupCard.addView(setupRow("🔄", "Verificar atualização") {
-            checkForUpdates()
-        })
-        root.addView(setupCard, cardParams(top = 16))
         updateChecklistBadges()
 
         val appVersion = try {
