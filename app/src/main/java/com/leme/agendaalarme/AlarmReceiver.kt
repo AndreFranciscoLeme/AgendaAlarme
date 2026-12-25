@@ -19,5 +19,21 @@ class AlarmReceiver : BroadcastReceiver() {
             putExtra("mode", mode)
         }
         ContextCompat.startForegroundService(context, serviceIntent)
+
+        // Tenta abrir AlarmActivity direto do BroadcastReceiver do alarme exato
+        try {
+            val alarmIntent = Intent(context, AlarmActivity::class.java).apply {
+                flags = Intent.FLAG_ACTIVITY_NEW_TASK or
+                    Intent.FLAG_ACTIVITY_CLEAR_TOP or
+                    Intent.FLAG_ACTIVITY_SINGLE_TOP or
+                    Intent.FLAG_ACTIVITY_REORDER_TO_FRONT
+                putExtra("title", title)
+                putExtra("eventStartMs", eventStartMs)
+                putExtra("calendarName", calendarName)
+                putExtra("mode", mode)
+            }
+            context.startActivity(alarmIntent)
+        } catch (_: Exception) {
+        }
     }
 }
