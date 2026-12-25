@@ -507,11 +507,11 @@ class MainActivity : AppCompatActivity() {
             setupBody.visibility = if (showBody) View.VISIBLE else View.GONE
         }
         if (::healthBanner.isInitialized) {
-            val arrow = if (showBody) "▾" else "▸"
+            val actionText = if (showBody) "Ocultar ▴" else "Ver requisitos ▾"
             healthBanner.text = if (allProtected) {
-                "🛡️  Saúde do Alarme: 100% Protegido  $arrow"
+                "🛡️  Saúde do Alarme: 100% Protegido  •  $actionText"
             } else {
-                "⚠️  Saúde do Alarme: Pendência detectada  $arrow"
+                "⚠️  Saúde do Alarme: Pendência detectada  •  $actionText"
             }
             healthBanner.setTextColor(if (allProtected) Color.parseColor("#166534") else Color.parseColor("#92400E"))
             healthBanner.background = roundRect(
