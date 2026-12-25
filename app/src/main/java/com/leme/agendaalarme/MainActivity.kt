@@ -68,15 +68,15 @@ class MainActivity : AppCompatActivity() {
         isLightMode = getSharedPreferences("agenda_alarme", Context.MODE_PRIVATE)
             .getBoolean("light_mode", true)
         if (isLightMode) {
-            bgDark = Color.parseColor("#F5F5F7")
-            navBg = Color.parseColor("#F5F5F7")
+            bgDark = Color.parseColor("#F3F4F7")
+            navBg = Color.parseColor("#F3F4F7")
             cardBg = Color.parseColor("#FFFFFF")
-            cardStroke = Color.parseColor("#E5E7EB")
-            rowBg = Color.parseColor("#F8F9FA")
-            rowStroke = Color.parseColor("#E5E7EB")
-            dividerColor = Color.parseColor("#ECEEF2")
-            accentTeal = Color.parseColor("#D99B26")
-            accentTealSoft = Color.parseColor("#C28416")
+            cardStroke = Color.parseColor("#E6E8EE")
+            rowBg = Color.parseColor("#F7F8FA")
+            rowStroke = Color.parseColor("#E6E8EE")
+            dividerColor = Color.parseColor("#ECEDF2")
+            accentTeal = Color.parseColor("#D4A037")
+            accentTealSoft = Color.parseColor("#B8860B")
             accentTealDark = Color.parseColor("#FEF3C7")
             textPrimary = Color.parseColor("#0F172A")
             textSecondary = Color.parseColor("#64748B")
@@ -168,11 +168,13 @@ class MainActivity : AppCompatActivity() {
             textSize = 13f
             setTextColor(textSecondary)
         })
-        val themeBtn = TextView(this).apply {
-            text = if (isLightMode) "🌙" else "☀️"
-            textSize = 18f
-            gravity = Gravity.CENTER
+        val themeBtn = ImageView(this).apply {
+            setImageResource(if (isLightMode) R.drawable.ic_moon else R.drawable.ic_sun)
+            setColorFilter(if (isLightMode) Color.parseColor("#334155") else Color.parseColor("#E2E8F0"))
+            scaleType = ImageView.ScaleType.CENTER_INSIDE
+            setPadding(dp(11), dp(11), dp(11), dp(11))
             background = roundRect(cardBg, 99f, cardStroke, 1)
+            if (isLightMode) elevation = dp(2).toFloat()
             layoutParams = LinearLayout.LayoutParams(dp(42), dp(42))
             setOnClickListener {
                 getSharedPreferences("agenda_alarme", Context.MODE_PRIVATE)
@@ -182,11 +184,13 @@ class MainActivity : AppCompatActivity() {
                 recreate()
             }
         }
-        val updateBtn = TextView(this).apply {
-            text = "🔄"
-            textSize = 18f
-            gravity = Gravity.CENTER
+        val updateBtn = ImageView(this).apply {
+            setImageResource(R.drawable.ic_refresh)
+            setColorFilter(if (isLightMode) Color.parseColor("#334155") else Color.parseColor("#E2E8F0"))
+            scaleType = ImageView.ScaleType.CENTER_INSIDE
+            setPadding(dp(11), dp(11), dp(11), dp(11))
             background = roundRect(cardBg, 99f, cardStroke, 1)
+            if (isLightMode) elevation = dp(2).toFloat()
             layoutParams = LinearLayout.LayoutParams(dp(42), dp(42)).apply {
                 marginEnd = dp(8)
             }
@@ -291,8 +295,19 @@ class MainActivity : AppCompatActivity() {
             textSize = 15.5f
             gravity = Gravity.CENTER
             typeface = Typeface.create("sans-serif-medium", Typeface.BOLD)
-            setTextColor(Color.parseColor("#042523"))
-            background = roundRect(accentTeal, 12f)
+            setTextColor(if (isLightMode) Color.parseColor("#1E1A12") else Color.parseColor("#042523"))
+            background = if (isLightMode) {
+                GradientDrawable(
+                    GradientDrawable.Orientation.TL_BR,
+                    intArrayOf(Color.parseColor("#E5B84B"), Color.parseColor("#C79324"))
+                ).apply {
+                    shape = GradientDrawable.RECTANGLE
+                    cornerRadius = dp(12).toFloat()
+                }
+            } else {
+                roundRect(accentTeal, 12f)
+            }
+            if (isLightMode) elevation = dp(3).toFloat()
             layoutParams = LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT, dp(48)
             ).apply { topMargin = dp(16) }
@@ -1140,6 +1155,7 @@ class MainActivity : AppCompatActivity() {
     private fun card() = LinearLayout(this).apply {
         orientation = LinearLayout.VERTICAL
         background = roundRect(cardBg, 18f, cardStroke, 1)
+        if (isLightMode) elevation = dp(3).toFloat()
         setPadding(dp(18), dp(18), dp(18), dp(18))
     }
 
