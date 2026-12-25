@@ -376,8 +376,11 @@ class MainActivity : AppCompatActivity() {
         }
         exactAlarmStatusBadge = exactRow.getChildAt(2) as TextView
         setupCard.addView(exactRow)
-        setupCard.addView(setupRow("🔒", "Tela de bloqueio / Início automático") {
-            openAppSettings()
+        setupCard.addView(setupRow("🚀", "Início automático (segundo plano)") {
+            openXiaomiAutoStart()
+        })
+        setupCard.addView(setupRow("🔒", "Tela de bloqueio + Pop-up (Outras permissões)") {
+            openXiaomiOtherPermissions()
         })
         setupCard.addView(setupRow("🎵", "Som do alarme") {
             pickAlarmSound()
@@ -649,6 +652,33 @@ class MainActivity : AppCompatActivity() {
             "Alarme de teste em 60s! Bloqueie a tela agora.",
             Toast.LENGTH_LONG
         ).show()
+    }
+
+    private fun openXiaomiAutoStart() {
+        try {
+            startActivity(Intent().apply {
+                component = android.content.ComponentName(
+                    "com.miui.securitycenter",
+                    "com.miui.permcenter.autostart.AutoStartManagementActivity"
+                )
+            })
+        } catch (_: Exception) {
+            openAppSettings()
+        }
+    }
+
+    private fun openXiaomiOtherPermissions() {
+        try {
+            startActivity(Intent("miui.intent.action.APP_PERM_EDITOR").apply {
+                setClassName(
+                    "com.miui.securitycenter",
+                    "com.miui.permcenter.permissions.PermissionsEditorActivity"
+                )
+                putExtra("extra_pkgname", packageName)
+            })
+        } catch (_: Exception) {
+            openAppSettings()
+        }
     }
 
     private fun openAppSettings() {
