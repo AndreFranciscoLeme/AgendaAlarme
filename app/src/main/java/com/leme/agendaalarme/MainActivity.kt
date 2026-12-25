@@ -33,6 +33,9 @@ class MainActivity : AppCompatActivity() {
     private val REQ_RINGTONE = 200
     private lateinit var batteryStatusBadge: TextView
     private lateinit var exactAlarmStatusBadge: TextView
+    private lateinit var healthBanner: TextView
+    private lateinit var setupBody: LinearLayout
+    private var checklistExpandedManual = false
     private lateinit var scroll: ScrollView
     private lateinit var statusCard: LinearLayout
     private lateinit var calCard: LinearLayout
@@ -184,33 +187,19 @@ class MainActivity : AppCompatActivity() {
         titleRow.addView(themeBtn)
         root.addView(titleRow)
 
-        // Banner "Saúde do Alarme" (mockup Tela Principal)
-        val pmHealth = getSystemService(Context.POWER_SERVICE) as PowerManager
-        val batteryOkHealth = pmHealth.isIgnoringBatteryOptimizations(packageName)
-        val exactOkHealth = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-            (getSystemService(Context.ALARM_SERVICE) as AlarmManager).canScheduleExactAlarms()
-        } else true
-        val allProtected = batteryOkHealth && exactOkHealth
-        val healthBanner = TextView(this).apply {
-            text = if (allProtected) {
-                "🛡️  Saúde do Alarme: 100% Protegido"
-            } else {
-                "⚠️  Saúde do Alarme: Verifique as permissões abaixo"
-            }
+        // Banner "Saúde do Alarme" (mockup Tela Principal — atualiza ao vivo e abre/fecha checklist)
+        healthBanner = TextView(this).apply {
             textSize = 13f
             typeface = Typeface.create("sans-serif-medium", Typeface.BOLD)
-            setTextColor(if (allProtected) Color.parseColor("#166534") else Color.parseColor("#92400E"))
-            background = roundRect(
-                if (allProtected) Color.parseColor("#DCFCE7") else Color.parseColor("#FEF3C7"),
-                12f,
-                if (allProtected) Color.parseColor("#BBF7D0") else Color.parseColor("#FDE68A"),
-                1
-            )
             setPadding(dp(14), dp(10), dp(14), dp(10))
             layoutParams = LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT,
                 LinearLayout.LayoutParams.WRAP_CONTENT
             ).apply { topMargin = dp(14) }
+            setOnClickListener {
+                checklistExpandedManual = !checklistExpandedManual
+                updateChecklistBadges()
+            }
         }
         root.addView(healthBanner)
 
@@ -369,7 +358,8 @@ class MainActivity : AppCompatActivity() {
         root.addView(buildRulesCard(), cardParams(top = 16))
 
         // Checklist de configuração com 1 toque (qualquer Android / Xiaomi)
-        val setupCard = card()
+        setupBody = card()
+        val setupCard = setupBody
         setupCard.addView(TextView(this).apply {
             text = "LIBERAR PARA TOCAR BLOQUEADO"
             textSize = 11.5f
@@ -510,6 +500,27 @@ class MainActivity : AppCompatActivity() {
         exactAlarmStatusBadge.setTextColor(
             if (exactOk) accentTeal else Color.parseColor("#FBBF24")
         )
+
+        val allProtected = batteryOk && exactOk
+        val showBody = !allProtected || checklistExpandedManual
+        if (::setupBody.isInitialized) {
+            setupBody.visibility = if (showBody) View.VISIBLE else View.GONE
+        }
+        if (::healthBanner.isInitialized) {
+            val arrow = if (showBody) "▾" else "▸"
+            healthBanner.text = if (allProtected) {
+                "🛡️  Saúde do Alarme: 100% Protegido  $arrow"
+            } else {
+                "⚠️  Saúde do Alarme: Pendência detectada  $arrow"
+            }
+            healthBanner.setTextColor(if (allProtected) Color.parseColor("#166534") else Color.parseColor("#92400E"))
+            healthBanner.background = roundRect(
+                if (allProtected) Color.parseColor("#DCFCE7") else Color.parseColor("#FEF3C7"),
+                12f,
+                if (allProtected) Color.parseColor("#BBF7D0") else Color.parseColor("#FDE68A"),
+                1
+            )
+        }
     }
 
     @Suppress("DEPRECATION")
